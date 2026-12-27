@@ -47,7 +47,7 @@ Nothing has to be set. Two lines in the head of `index.html` can be:
 | Name | Holds |
 |---|---|
 | `owner` | The organization or user to show, when it is not the one in the address or the one of the repository |
-| `foundation` | Repositories that the others are built on, as `owner/name`, with spaces between them. Templates, `.github` and names that start with `homebrew-` are found by themselves |
+| `shared` | Repositories that serve the others, as `owner/name`, with spaces between them. Templates, `.github` and names that start with `homebrew-` are found by themselves |
 
 The page takes its owner from the first of these that tells: `?org=` in the address, the line `owner`, the name before `.github.io`, the repository that published the page.
 

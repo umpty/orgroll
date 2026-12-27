@@ -35,7 +35,7 @@ const filters = findAll('[data-show]', HTMLButtonElement);
 const heads = findAll('[data-order]', HTMLButtonElement);
 const retries = findAll('.retry', HTMLButtonElement);
 
-const foundation = new Set(meta('foundation').toLowerCase().split(/\s+/).filter(Boolean));
+const shared = new Set(meta('shared').toLowerCase().split(/\s+/).filter(Boolean));
 
 let choice = readChoice(location.search);
 let news: News = { kept: undefined, problem: undefined, busy: true };
@@ -231,7 +231,7 @@ async function show(latest: News): Promise<void> {
     overview.hidden = false;
   }
   if (kept !== undefined) {
-    roll = makeRoll(kept.numbers, file, foundation);
+    roll = makeRoll(kept.numbers, file, shared);
     showOwner(roll.owner);
     if (kept.numbers.id !== undefined) {
       showPicture(kept.numbers.id);
