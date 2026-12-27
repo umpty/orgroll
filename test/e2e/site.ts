@@ -4,8 +4,9 @@ import { test as base, expect, type Page, type Route } from '@playwright/test';
 import { serve } from './server.ts';
 
 const path = '/orgroll/';
-/** The address of somebody else, which a test answers itself. */
+/** Addresses of others, which a test answers itself. */
 export const elsewhere = 'https://acme.github.io';
+export const domain = 'https://umpty.org';
 const github =
   /^https:\/\/(api\.github\.com|avatars\.githubusercontent\.com|raw\.githubusercontent\.com)\//;
 const mark =
@@ -82,7 +83,7 @@ export const test = base.extend<Options, { origin: string }>({
     await page.route(github, answerRecorded);
     page.on('request', (request) => {
       const url = request.url();
-      const own = [origin, elsewhere].some((site) => url.startsWith(`${site}/`));
+      const own = [origin, elsewhere, domain].some((site) => url.startsWith(`${site}/`));
       if (!own && !url.startsWith('data:') && !github.test(url)) {
         problems.push(`request to ${url}`);
       }

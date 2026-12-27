@@ -89,6 +89,17 @@ test('writes every page of repositories', () => {
   expect(readFileSync(join(site, '404.html'), 'utf8')).toContain('<base href="/overview/"');
 });
 
+for (const [address, base] of [
+  ['https://umpty.org/orgroll/', '/orgroll/'],
+  ['https://umpty.org/orgroll', '/orgroll/'],
+  ['http://acme.org/', '/'],
+]) {
+  test(`finds the path of the site in ${address}`, () => {
+    expect(collect(answers(), { ADDRESS: address ?? '' }).status).toBe(0);
+    expect(readFileSync(join(site, '404.html'), 'utf8')).toContain(`<base href="${base}"`);
+  });
+}
+
 test('never writes a private repository, also when the token can see it', () => {
   const given = answers();
   const nodes = given[0]?.data.repositoryOwner.repositories.nodes ?? [];
