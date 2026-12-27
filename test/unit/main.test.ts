@@ -113,6 +113,24 @@ test('adds what the workflow wrote, with its age', async () => {
   expect(document.querySelector('th[aria-sort]')?.textContent).toBe('Checks');
 });
 
+test('reads the file of the workflow again when it is old', async () => {
+  const written = (minutes: number, commits: number) => ({
+    version: 1,
+    owner: 'umpty',
+    at: new Date(Date.now() - minutes * 60_000).toISOString(),
+    repositories: { alpha: { ...extra, commits } },
+  });
+  status = 502;
+  file = written(40, 3);
+  await open();
+  await vi.waitFor(() => expect(text('#problem-title')).toBe('GitHub gave no usable answer'));
+  file = written(1, 4);
+  status = 200;
+  await click('#problem .retry');
+  await vi.waitFor(() => expect(text('#total-commits')).toBe('4'));
+  expect(text('#extra-state')).toBe('Checks, versions and commits from 1 min ago');
+});
+
 test('filters, searches and sorts, and keeps it in the address', async () => {
   await open('?q=alp&sort=checks');
   await vi.waitFor(() => expect(names()).toEqual(['alpha']));
