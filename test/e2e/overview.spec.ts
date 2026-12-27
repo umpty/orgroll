@@ -1,5 +1,6 @@
 import {
   answer,
+  domain,
   elsewhere,
   expect,
   expectAccessible,
@@ -105,6 +106,35 @@ test('reads its owner from the address of Pages', async ({ page, origin }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('acme');
   expect(asked.every((url) => /\/users\/acme\/|user:acme/.test(url))).toBe(true);
 });
+
+for (const owner of ['umpty', 'acme']) {
+  test(`reads ${owner} from the file of the workflow on a domain of its own`, async ({
+    page,
+    origin,
+  }) => {
+    const asked: string[] = [];
+    await page.route(`${domain}/**`, async (route) => {
+      const address = route.request().url().replace(domain, origin);
+      await route.fulfill({ response: await route.fetch({ url: address }) });
+    });
+    await page.route(`${domain}/orgroll/data.json`, (route) =>
+      route.fulfill({
+        json: { version: 1, owner, at: '2026-12-27T18:40:00Z', repositories: {} },
+      }),
+    );
+    await page.route(api, async (route) => {
+      asked.push(route.request().url());
+      await answer(route, '[]');
+    });
+    await page.goto(`${domain}/orgroll/`);
+    await expect(page.getByText('No public repositories')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(owner);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(
+      asked.every((url) => url.includes(`/users/${owner}/`) || url.includes(`user:${owner}`)),
+    ).toBe(true);
+  });
+}
 
 test('a name that is none asks GitHub nothing', async ({ page }) => {
   await page.route(api, () => {
