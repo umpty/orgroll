@@ -16,6 +16,9 @@ const mark =
 const refusal =
   /^Failed to load resource|Cross-Origin Request Blocked|due to access control checks/;
 
+/** A browser that just started on a busy machine needs more than the usual five seconds. */
+const firstAnswer = 30_000;
+
 export const recordedAt = new Date('2026-12-27T18:52:00Z');
 
 function recorded(name: string): string {
@@ -99,7 +102,8 @@ export const test = base.extend<Options, { origin: string }>({
     const goto = page.goto.bind(page);
     page.goto = async (...address) => {
       const response = await goto(...address);
-      await expect(page.locator('#overview[aria-busy="true"]:not([hidden])')).toHaveCount(0);
+      const loading = page.locator('#overview[aria-busy="true"]:not([hidden])');
+      await expect(loading).toHaveCount(0, { timeout: firstAnswer });
       return response;
     };
     await use(page);
