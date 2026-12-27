@@ -4,7 +4,7 @@ import type { Repository } from './repository.ts';
 
 const recent = 365 * 24 * 60 * 60 * 1000;
 
-export const kinds = ['released', 'progress', 'foundation', 'fork', 'archived', 'other'] as const;
+export const kinds = ['released', 'progress', 'shared', 'fork', 'archived', 'other'] as const;
 
 export type Kind = (typeof kinds)[number];
 
@@ -37,7 +37,7 @@ export type Roll = {
   readonly checked: boolean;
 };
 
-function isFoundation({ name, template }: Repository, owner: string, named: ReadonlySet<string>) {
+function isShared({ name, template }: Repository, owner: string, named: ReadonlySet<string>) {
   return (
     template ||
     name.startsWith('.') ||
@@ -46,15 +46,15 @@ function isFoundation({ name, template }: Repository, owner: string, named: Read
   );
 }
 
-function kindOf(repository: Repository, extra: Extra | undefined, foundation: boolean): Kind {
+function kindOf(repository: Repository, extra: Extra | undefined, shared: boolean): Kind {
   if (repository.archived) {
     return 'archived';
   }
   if (repository.fork) {
     return 'fork';
   }
-  if (foundation) {
-    return 'foundation';
+  if (shared) {
+    return 'shared';
   }
   if (extra === undefined) {
     return 'other';
@@ -94,7 +94,7 @@ function total(rows: readonly Row[], numbers: Numbers, extras: readonly Extra[])
 export function makeRoll(
   numbers: Numbers,
   file: Built | undefined,
-  foundation: ReadonlySet<string>,
+  shared: ReadonlySet<string>,
 ): Roll {
   const { owner, pulls } = numbers;
   const built = file?.owner.toLowerCase() === owner.toLowerCase() ? file : undefined;
@@ -103,7 +103,7 @@ export function makeRoll(
     const open = pulls?.each && Math.min(pulls.each[repository.name] ?? 0, repository.open);
     return {
       ...repository,
-      kind: kindOf(repository, extra, isFoundation(repository, owner, foundation)),
+      kind: kindOf(repository, extra, isShared(repository, owner, shared)),
       pulls: open,
       issues: open === undefined ? undefined : repository.open - open,
       extra,
