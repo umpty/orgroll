@@ -11,6 +11,8 @@ import { Table } from './table.ts';
 
 const fresh = 3 * 60_000;
 const second = 1000;
+// The workflow writes its file every half hour.
+const outdated = 30 * 60_000;
 
 const numbers = new Intl.NumberFormat('en');
 const title = find('#title', HTMLHeadingElement);
@@ -33,13 +35,13 @@ const filters = findAll('[data-show]', HTMLButtonElement);
 const heads = findAll('[data-order]', HTMLButtonElement);
 const retries = findAll('.retry', HTMLButtonElement);
 
-const built = readBuilt('./data.json');
 const foundation = new Set(meta('foundation').toLowerCase().split(/\s+/).filter(Boolean));
 
 let choice = readChoice(location.search);
 let news: News = { kept: undefined, problem: undefined, busy: true };
 let roll: Roll | undefined;
 let pictured = '';
+let built = readBuilt('./data.json');
 
 const table = new Table(new Marks(), () => showRows());
 
@@ -211,6 +213,10 @@ function showProblem(text: string, askAnother: boolean): void {
 
 async function show(latest: News): Promise<void> {
   news = latest;
+  const known = await built;
+  if (latest.busy && known !== undefined && Date.now() - known.at > outdated) {
+    built = readBuilt('./data.json').then((found) => found ?? known);
+  }
   const file = await built;
   if (news !== latest) {
     return;
