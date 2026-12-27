@@ -8,7 +8,7 @@ Not released yet.
 
 ## Install and update
 
-Open <https://umpty.github.io/orgroll/?org=umpty> and put another organization or user after `org=`. Nothing is installed, and a reload is the update.
+Open <https://umpty.org/orgroll/?org=umpty> and put another organization or user after `org=`. Nothing is installed, and a reload is the update.
 
 For a page of your own, which also shows checks, versions and commits:
 
@@ -16,7 +16,7 @@ For a page of your own, which also shows checks, versions and commits:
 2. Under Settings, Pages, choose GitHub Actions as the source.
 3. Under Actions, allow workflows, open `pages`, enable it and run it.
 
-The page is then at `https://<organization>.github.io/orgroll/` and shows that organization. GitHub's button to sync the fork is the update.
+The page is then at `https://<organization>.github.io/orgroll/`, or under the domain that the organization uses for Pages, and shows that organization. GitHub's button to sync the fork is the update.
 
 To host it elsewhere, unpack `orgroll-v<version>.tar.gz` from the [latest release](https://github.com/umpty/orgroll/releases/latest) and serve the directory in it with any web server. Replace the directory to update.
 
@@ -25,7 +25,7 @@ To host it elsewhere, unpack `orgroll-v<version>.tar.gz` from the [latest releas
 The page has the totals of all repositories, and a row for each one: what it does, its language, open pull requests and issues, stars and the last push. Click on a column to sort by it, and again to turn the order around. The filter, the search and the order are in the address, so a link shows the same:
 
 ```text
-https://umpty.github.io/orgroll/?org=umpty&q=mysql&sort=stars
+https://umpty.org/orgroll/?org=umpty&q=mysql&sort=stars
 ```
 
 The numbers come from GitHub to your browser, without an account or a token, and are asked again every two minutes while the page is visible. Nobody else is asked for anything, and nothing is counted.
