@@ -4,17 +4,15 @@
     <meta charset="utf-8">
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com https://raw.githubusercontent.com; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     >
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>orgroll</title>
-    <meta name="description" content="Shows every repository of a GitHub organization on one page, with live numbers">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="orgroll">
-    <meta property="og:description" content="Shows every repository of a GitHub organization on one page, with live numbers">
-    <meta property="og:url" content="https://umpty.github.io/orgroll/">
-    <link rel="canonical" href="https://umpty.github.io/orgroll/">
+    <meta name="referrer" content="no-referrer">
+    <meta name="owner" content="">
+    <meta name="foundation" content="umpty/canary umpty/handbook umpty/install">
+    <title>Repositories</title>
+    <meta name="description" content="Every repository of a GitHub organization on one page, with live numbers">
     <link rel="icon" type="image/svg+xml" href="./.github/logo.svg">
     <link rel="stylesheet" href="./src/tokens.css">
     <link rel="stylesheet" href="./src/base.css">
@@ -23,19 +21,177 @@
   </head>
   <body>
     <header class="bar">
-      <a class="home" href="./">
-        <img src="./.github/logo.svg" width="40" height="40" alt="">
-        <span>orgroll</span>
-      </a>
-      <a href="https://github.com/umpty/orgroll">Source</a>
-    </header>
-    <main class="stage">
-      <h1 class="display" id="title"><output id="greeting" for="name">hello, world</output></h1>
-      <div class="field">
-        <label for="name">Name</label>
-        <input id="name" type="text" maxlength="40" placeholder="world" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" spellcheck="false">
-        <p id="notice" role="status"></p>
+      <div id="picture" class="picture" hidden></div>
+      <h1 id="title">Repositories</h1>
+      <div class="states">
+        <p id="state">Loading</p>
+        <p id="extra-state"></p>
+        <p id="alarm" class="alarm" role="status"></p>
+        <button type="button" class="retry" hidden>Retry</button>
       </div>
+    </header>
+    <main>
+      <noscript><p>Needs JavaScript</p></noscript>
+      <section id="problem" class="problem" aria-labelledby="problem-title" hidden>
+        <div role="alert"><h2 id="problem-title">No numbers</h2></div>
+        <button type="button" class="retry" hidden>Retry</button>
+        <form id="other">
+          <label for="other-name">Organization or user</label>
+          <div class="asking">
+            <input id="other-name" type="text" maxlength="39" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            <button type="submit">Show</button>
+          </div>
+        </form>
+      </section>
+      <section id="overview" aria-label="Repositories" aria-busy="true">
+        <dl class="totals">
+          <div>
+            <dt>Repositories</dt>
+            <dd id="total-repositories"></dd>
+          </div>
+          <div hidden>
+            <dt>Programs released</dt>
+            <dd id="total-released"></dd>
+          </div>
+          <div>
+            <dt>Open pull requests</dt>
+            <dd id="total-pulls"></dd>
+          </div>
+          <div>
+            <dt>Open issues</dt>
+            <dd id="total-issues"></dd>
+          </div>
+          <div hidden>
+            <dt>Open issues and pull requests</dt>
+            <dd id="total-open"></dd>
+          </div>
+          <div>
+            <dt>Stars</dt>
+            <dd id="total-stars"></dd>
+          </div>
+          <div hidden>
+            <dt>Commits</dt>
+            <dd id="total-commits"></dd>
+          </div>
+          <div hidden>
+            <dt>Failing checks</dt>
+            <dd id="total-failing"></dd>
+          </div>
+        </dl>
+        <div class="tools">
+          <button type="button" data-show="" aria-pressed="true">All <span></span></button>
+          <button type="button" data-show="released" aria-pressed="false" hidden>Released <span></span></button>
+          <button type="button" data-show="progress" aria-pressed="false" hidden>In progress <span></span></button>
+          <button type="button" data-show="foundation" aria-pressed="false" hidden>Foundation <span></span></button>
+          <button type="button" data-show="fork" aria-pressed="false" hidden>Forks <span></span></button>
+          <button type="button" data-show="archived" aria-pressed="false" hidden>Archived <span></span></button>
+          <div class="finding">
+            <input
+              id="search"
+              class="search"
+              type="search"
+              placeholder="Search"
+              aria-label="Search"
+              maxlength="100"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            ><label class="sorting"
+              >Sort
+              <select id="sort">
+                <option value="pushed">Last push</option>
+                <option value="name">Name</option>
+                <option value="language">Language</option>
+                <option value="pulls">PRs</option>
+                <option value="issues">Issues</option>
+                <option value="open" hidden>Open</option>
+                <option value="stars">Stars</option>
+                <option value="checks">Checks</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <table id="repositories" data-split>
+          <thead>
+            <tr>
+              <th class="project" scope="col"><button type="button" data-order="name">Name</button></th>
+              <th class="about" scope="col">What it does</th>
+              <th class="language" scope="col"><button type="button" data-order="language">Language</button></th>
+              <th class="version" scope="col">Version</th>
+              <th class="pulls" scope="col"><button type="button" data-order="pulls">PRs</button></th>
+              <th class="issues" scope="col"><button type="button" data-order="issues">Issues</button></th>
+              <th class="open" scope="col"><button type="button" data-order="open">Open</button></th>
+              <th class="stars" scope="col"><button type="button" data-order="stars">Stars</button></th>
+              <th class="checks" scope="col"><button type="button" data-order="checks">Checks</button></th>
+              <th class="pushed" scope="col" aria-sort="descending"><button type="button" data-order="pushed">Last push</button></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+            <tr class="waiting">
+              <td colspan="10"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div id="nothing" class="nothing" hidden>
+          <p id="nothing-title" role="status">Nothing found</p>
+          <button id="nothing-reset" type="button">Show all</button>
+        </div>
+      </section>
     </main>
+    <footer class="foot">
+      <a id="home" href="https://github.com/umpty">GitHub</a>
+      <a href="https://github.com/umpty/orgroll">Source</a>
+    </footer>
+    <template id="row">
+      <tr>
+        <td class="project">
+          <a href="https://github.com/"
+            ><span class="mark"><span class="letter" aria-hidden="true"></span></span><b>Name</b></a
+          >
+        </td>
+        <td class="about" dir="auto"></td>
+        <td class="language"></td>
+        <td class="version"></td>
+        <td class="pulls" data-label="PRs"></td>
+        <td class="issues" data-label="Issues"></td>
+        <td class="open" data-label="Open"></td>
+        <td class="stars" data-label="Stars"></td>
+        <td class="checks"></td>
+        <td class="pushed"><time></time></td>
+      </tr>
+    </template>
   </body>
 </html>

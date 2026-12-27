@@ -5,6 +5,15 @@
   margin: 0;
 }
 
+:root:root [hidden] {
+  display: none;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
 html {
   background: var(--background);
   color: var(--text);
@@ -14,38 +23,26 @@ html {
 }
 
 h1,
-h2,
-h3 {
+h2 {
+  min-inline-size: 0;
+  font-size: var(--text-large);
   font-weight: var(--weight-strong);
   line-height: var(--line-heading);
-  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-img,
-svg,
-video,
-canvas {
+img {
   display: block;
   max-inline-size: 100%;
 }
 
-input,
-button,
-select,
-textarea {
-  color: inherit;
-  font: inherit;
-}
-
 a {
   color: inherit;
-  text-decoration-thickness: var(--border-thin);
-  text-underline-offset: 0.25em;
+  text-decoration: none;
 }
 
 a:hover {
-  text-decoration-thickness: var(--border-thick);
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -53,71 +50,94 @@ a:hover {
   outline-offset: var(--focus-offset);
 }
 
-.display {
-  margin-inline-start: -0.04em;
-  font-size: var(--text-display);
-  letter-spacing: -0.04em;
-  word-spacing: 0.06em;
+input,
+button,
+select {
+  color: inherit;
+  font: inherit;
 }
 
-.display[data-long] {
-  font-size: var(--text-heading);
+button {
+  cursor: pointer;
 }
 
-.field {
-  display: grid;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-.field > * {
-  grid-area: 1 / 1;
+.tools > button,
+.retry,
+.asking > *,
+.nothing > button,
+.search,
+#sort {
+  min-block-size: var(--control);
+  border: var(--border-thin) solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  transition: background-color var(--duration) var(--ease);
 }
 
-.field > label,
-.field > [role="status"] {
-  z-index: var(--layer-raised);
-  align-self: start;
-  padding: var(--space-4) var(--space-5);
-  color: var(--text-on-accent);
-  font-size: var(--text-small);
-  pointer-events: none;
+.tools > button,
+.retry,
+.asking > button,
+.nothing > button {
+  padding-inline: 0.875rem;
 }
 
-.field > [role="status"] {
-  justify-self: end;
+.tools > button:hover,
+.retry:hover,
+.asking > button:hover,
+.nothing > button:hover {
+  background: var(--surface);
 }
 
-.field > input,
-.action {
-  inline-size: 100%;
-  min-inline-size: 0;
-  border: var(--border-thick) solid transparent;
-  border-radius: var(--radius-large);
+.tools > button:active,
+.retry:active,
+.asking > button:active,
+.nothing > button:active {
+  background: var(--line);
+}
+
+.tools > button[aria-pressed="true"] {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--text-on-accent);
-  font-size: var(--text-title);
-  line-height: var(--line-heading);
-  transition: background-color var(--duration-leave) var(--ease-leave);
+  font-weight: var(--weight-figure);
 }
 
-.field > input {
-  padding: var(--space-7) calc(var(--space-5) - var(--border-thick)) var(--space-4);
-  caret-color: currentcolor;
-  text-overflow: ellipsis;
+.asking > input,
+.search,
+#sort {
+  border-color: var(--border);
+  padding-inline: var(--space-3);
 }
 
-.field > input::placeholder {
-  color: var(--text-on-accent-muted);
+#sort {
+  appearance: none;
+  padding-inline-end: var(--space-5);
+  background: var(--background);
+}
+
+.search::placeholder {
+  color: var(--text-muted);
   opacity: 1;
 }
 
-.action {
-  display: block;
-  padding: var(--space-6) var(--space-5);
-  text-decoration: none;
+@media (pointer: coarse) {
+  .tools > button,
+  .retry,
+  .asking > *,
+  .nothing > button,
+  .search,
+  #sort {
+    min-block-size: var(--control-touch);
+  }
 }
 
-.field > input:hover,
-.action:hover {
-  background: var(--accent-hover);
-  transition: background-color var(--duration-enter) var(--ease-enter);
+@media (forced-colors: active) {
+  .tools > button[aria-pressed="true"] {
+    outline: var(--focus-width) solid;
+  }
 }

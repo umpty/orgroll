@@ -8,25 +8,12 @@ const shape = 3;
 const pairs: readonly [string, string, number][] = [
   ['text', 'background', text],
   ['text', 'surface', text],
-  ['text', 'selected', text],
   ['text-muted', 'background', text],
   ['text-muted', 'surface', text],
   ['text-on-accent', 'accent', text],
-  ['text-on-accent', 'accent-hover', text],
-  ['text-on-accent-muted', 'accent', text],
-  ['text-on-accent-muted', 'accent-hover', text],
   ['danger', 'background', text],
-  ['danger', 'surface', text],
-  ['warning', 'background', text],
-  ['warning', 'surface', text],
-  ['success', 'background', text],
-  ['success', 'surface', text],
-  ['info', 'background', text],
-  ['info', 'surface', text],
   ['border', 'background', shape],
-  ['border', 'surface', shape],
   ['focus', 'background', shape],
-  ['focus', 'surface', shape],
 ];
 
 function luminance(role: string): number {

@@ -1,11 +1,68 @@
+import { readFileSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page, type Route } from '@playwright/test';
 import { serve } from './server.ts';
 
 const path = '/orgroll/';
+/** The address of somebody else, which a test answers itself. */
+export const elsewhere = 'https://acme.github.io';
+const github =
+  /^https:\/\/(api\.github\.com|avatars\.githubusercontent\.com|raw\.githubusercontent\.com)\//;
+const mark =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><path fill="#ffd60a" d="M0 0h80v80H0z"/></svg>';
 
-/** A test of the built site. It fails when a page logs an error or asks another origin for anything. */
-export const test = base.extend<object, { origin: string }>({
+// What Chromium and WebKit, Firefox and WebKit say when an answer is an error or does not come.
+const refusal =
+  /^Failed to load resource|Cross-Origin Request Blocked|due to access control checks/;
+
+export const recordedAt = new Date('2026-12-27T18:52:00Z');
+
+function recorded(name: string): string {
+  return readFileSync(`test/answers/${name}.json`, 'utf8');
+}
+
+const exposed = {
+  'access-control-allow-origin': '*',
+  'access-control-expose-headers':
+    'ETag, Link, Retry-After, X-RateLimit-Remaining, X-RateLimit-Reset',
+};
+
+/** Answers a request the way GitHub does. */
+export async function answer(
+  route: Route,
+  body: string,
+  { status = 200, headers = {} }: { status?: number; headers?: Record<string, string> } = {},
+): Promise<void> {
+  await route.fulfill({
+    status,
+    contentType: 'application/json; charset=utf-8',
+    headers: { ...exposed, 'x-ratelimit-remaining': '50', ...headers },
+    body,
+  });
+}
+
+async function answerRecorded(route: Route): Promise<void> {
+  const { hostname, pathname } = new URL(route.request().url());
+  if (hostname !== 'api.github.com') {
+    await route.fulfill({ contentType: 'image/svg+xml', headers: exposed, body: mark });
+  } else if (pathname === '/search/issues') {
+    await answer(route, recorded('pulls'));
+  } else {
+    await answer(route, recorded('repositories'));
+  }
+}
+
+type Options = {
+  /** The test makes GitHub refuse something, which every browser logs as an error. */
+  readonly refused: boolean;
+};
+
+/**
+ * A test of the built site, with recorded answers of GitHub. It fails when a page logs an error or
+ * asks anybody but the site and GitHub for anything.
+ */
+export const test = base.extend<Options, { origin: string }>({
+  refused: [false, { option: true }],
   origin: [
     async ({ browserName: _ }, use) => {
       const server = await serve('dist', path);
@@ -20,19 +77,30 @@ export const test = base.extend<object, { origin: string }>({
     { scope: 'worker' },
   ],
   baseURL: async ({ origin }, use) => use(`${origin}${path}`),
-  page: async ({ page, origin }, use) => {
+  page: async ({ page, origin, refused }, use) => {
     const problems: string[] = [];
+    await page.route(github, answerRecorded);
     page.on('request', (request) => {
-      if (!request.url().startsWith(`${origin}/`)) {
-        problems.push(`request to ${request.url()}`);
+      const url = request.url();
+      const own = [origin, elsewhere].some((site) => url.startsWith(`${site}/`));
+      if (!own && !url.startsWith('data:') && !github.test(url)) {
+        problems.push(`request to ${url}`);
       }
     });
     page.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') {
+      const expected = refused && refusal.test(message.text());
+      if ((message.type() === 'error' || message.type() === 'warning') && !expected) {
         problems.push(message.text());
       }
     });
     page.on('pageerror', (error) => problems.push(error.message));
+    // The controls of the page come and go until the first answer is there.
+    const goto = page.goto.bind(page);
+    page.goto = async (...address) => {
+      const response = await goto(...address);
+      await expect(page.locator('#overview[aria-busy="true"]:not([hidden])')).toHaveCount(0);
+      return response;
+    };
     await use(page);
     expect(problems).toEqual([]);
   },
@@ -51,8 +119,15 @@ export async function expectAccessible(page: Page): Promise<void> {
 /** Checks that nothing sticks out at the narrowest width that is supported. */
 export async function expectFits(page: Page): Promise<void> {
   await page.setViewportSize({ width: 320, height: 640 });
-  const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(width).toBeLessThanOrEqual(320);
+  // The page clips what is too wide, so the width of the document does not show it.
+  const sticking = await page
+    .locator('body *')
+    .evaluateAll((elements) =>
+      elements
+        .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 0.5)
+        .map((element) => element.outerHTML.slice(0, 200)),
+    );
+  expect(sticking).toEqual([]);
 }
 
 export { expect };
