@@ -1,0 +1,43 @@
+query Repositories($owner: String!, $after: String) {
+  repositoryOwner(login: $owner) {
+    login
+    repositories(
+      first: 25
+      after: $after
+      privacy: PUBLIC
+      ownerAffiliations: OWNER
+      orderBy: { field: PUSHED_AT, direction: DESC }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        name
+        isPrivate
+        visibility
+        latestRelease {
+          tagName
+        }
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              history {
+                totalCount
+              }
+              statusCheckRollup {
+                state
+              }
+            }
+          }
+        }
+        mark: object(expression: "HEAD:.github/logo.svg") {
+          ... on Blob {
+            byteSize
+            text
+          }
+        }
+      }
+    }
+  }
+}

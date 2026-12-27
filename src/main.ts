@@ -1,30 +1,290 @@
-import { greet } from './greet.ts';
-import { loadSettings, saveSettings } from './settings.ts';
+import { isLight, readAccent } from './accent.ts';
+import { age, clock } from './age.ts';
+import { readBuilt } from './built.ts';
+import { type Choice, choose, type Order, orders, readChoice, writeChoice } from './choice.ts';
+import { Marks } from './marks.ts';
+import { askedOwner, fallbackOwner, isLogin, knownOwner } from './owner.ts';
+import { find, findAll } from './page.ts';
+import { type News, Refresher } from './refresh.ts';
+import { kinds, makeRoll, type Roll, type Totals } from './roll.ts';
+import { Table } from './table.ts';
 
-function find<T extends Element>(selector: string, type: new () => T): T {
-  const element = document.querySelector(selector);
-  if (!(element instanceof type)) {
-    throw new Error(`the page has no ${selector}`);
-  }
-  return element;
-}
+const fresh = 3 * 60_000;
+const second = 1000;
 
-const field = find('#name', HTMLInputElement);
+const numbers = new Intl.NumberFormat('en');
 const title = find('#title', HTMLHeadingElement);
-const greeting = find('#greeting', HTMLOutputElement);
-const notice = find('#notice', HTMLParagraphElement);
+const home = find('#home', HTMLAnchorElement);
+const picture = find('#picture', HTMLDivElement);
+const state = find('#state', HTMLParagraphElement);
+const extraState = find('#extra-state', HTMLParagraphElement);
+const alarm = find('#alarm', HTMLParagraphElement);
+const problem = find('#problem', HTMLElement);
+const problemTitle = find('#problem-title', HTMLHeadingElement);
+const other = find('#other', HTMLFormElement);
+const otherName = find('#other-name', HTMLInputElement);
+const overview = find('#overview', HTMLElement);
+const search = find('#search', HTMLInputElement);
+const sort = find('#sort', HTMLSelectElement);
+const nothing = find('#nothing', HTMLElement);
+const nothingTitle = find('#nothing-title', HTMLParagraphElement);
+const nothingReset = find('#nothing-reset', HTMLButtonElement);
+const filters = findAll('[data-show]', HTMLButtonElement);
+const heads = findAll('[data-order]', HTMLButtonElement);
+const retries = findAll('.retry', HTMLButtonElement);
 
-const longFrom = 20;
+const built = readBuilt('./data.json');
+const foundation = new Set(meta('foundation').toLowerCase().split(/\s+/).filter(Boolean));
 
-function show(): void {
-  greeting.value = greet(field.value.trim() || field.placeholder);
-  title.toggleAttribute('data-long', greeting.value.length > longFrom);
+let choice = readChoice(location.search);
+let news: News = { kept: undefined, problem: undefined, busy: true };
+let roll: Roll | undefined;
+
+const table = new Table(new Marks(), () => showRows());
+
+function meta(name: string): string {
+  return find(`meta[name="${name}"]`, HTMLMetaElement).content;
 }
 
-field.value = loadSettings().name;
-show();
+function showOwner(name: string): void {
+  title.textContent = name;
+  document.title = name;
+  home.href = `https://github.com/${encodeURIComponent(name)}`;
+}
 
-field.addEventListener('input', () => {
-  show();
-  notice.textContent = saveSettings({ name: field.value.trim() }) ? '' : 'Not saved';
-});
+function showPicture(owner: string): void {
+  const image = new Image(40, 40);
+  image.alt = '';
+  image.crossOrigin = 'anonymous';
+  image.addEventListener('load', () => {
+    picture.replaceChildren(image);
+    picture.hidden = false;
+    const accent = readAccent(image);
+    if (accent !== undefined) {
+      const { style, dataset } = document.documentElement;
+      style.setProperty('--accent', `rgb(${accent.join(' ')})`);
+      dataset['accent'] = isLight(accent) ? 'light' : 'dark';
+    }
+  });
+  image.src = `https://avatars.githubusercontent.com/${owner}?s=80`;
+  const icon = find('link[rel="icon"]', HTMLLinkElement);
+  icon.removeAttribute('type');
+  icon.href = image.src;
+}
+
+function showTotals(
+  totals: Totals,
+  more: { readonly total: number | undefined } | undefined,
+): void {
+  const values = {
+    ...totals,
+    repositories: more?.total ?? totals.repositories,
+    open: totals.pulls === undefined ? totals.open : undefined,
+  };
+  for (const [name, value] of Object.entries(values)) {
+    const figure = find(`#total-${name}`, HTMLElement);
+    figure.textContent = value === undefined ? '' : numbers.format(value);
+    figure.closest('div')?.toggleAttribute('hidden', value === undefined);
+  }
+  find('#total-failing', HTMLElement).toggleAttribute('data-bad', (totals.failing ?? 0) > 0);
+}
+
+function showFilters({ rows }: Roll): void {
+  for (const button of filters) {
+    const kind = kinds.find((one) => one === button.dataset['show']);
+    const amount =
+      kind === undefined ? rows.length : rows.filter((row) => row.kind === kind).length;
+    button.setAttribute('aria-pressed', String(choice.show === kind));
+    button.hidden = kind !== undefined && amount === 0 && choice.show !== kind;
+    find('span', HTMLSpanElement, button).textContent = numbers.format(amount);
+  }
+}
+
+function usableOrder(split: boolean, checked: boolean): Order {
+  const { order } = choice;
+  if (order === 'checks') {
+    return checked ? order : 'pushed';
+  }
+  if (order === 'pulls' || order === 'issues') {
+    return split ? order : 'open';
+  }
+  return order === 'open' && split ? 'pulls' : order;
+}
+
+function showOrder({ split, checked }: Roll, order: Order): void {
+  for (const button of heads) {
+    const active = button.dataset['order'] === order;
+    const up = (order === 'name' || order === 'language') !== choice.reversed;
+    const head = button.closest('th');
+    if (active) {
+      head?.setAttribute('aria-sort', up ? 'ascending' : 'descending');
+    } else {
+      head?.removeAttribute('aria-sort');
+    }
+  }
+  for (const option of sort.options) {
+    option.hidden =
+      (option.value === 'checks' && !checked) ||
+      (['pulls', 'issues'].includes(option.value) && !split) ||
+      (option.value === 'open' && split);
+    option.disabled = option.hidden;
+  }
+  sort.value = order;
+}
+
+function showRows(): void {
+  if (roll === undefined) {
+    return;
+  }
+  const order = usableOrder(roll.split, roll.checked);
+  const rows = choose(roll.rows, { ...choice, order });
+  showFilters(roll);
+  showOrder(roll, order);
+  table.draw(roll, rows);
+  const empty = roll.rows.length === 0;
+  nothing.hidden = rows.length > 0;
+  nothingTitle.textContent = empty ? 'No public repositories' : 'Nothing found';
+  nothingReset.hidden = empty;
+  find('#repositories', HTMLElement).hidden = rows.length === 0;
+}
+
+function describe({ kept, busy, problem: found }: News): string {
+  if (kept === undefined) {
+    return busy ? 'Loading' : '';
+  }
+  const old = Date.now() - kept.at >= fresh;
+  if (found !== undefined || old) {
+    return `${busy ? 'Updating, numbers' : 'Numbers'} from ${age(kept.at, Date.now())}`;
+  }
+  return 'Live from GitHub';
+}
+
+function explain({ problem: found }: News): string {
+  switch (found?.reason) {
+    case 'limit':
+      return `GitHub's limit is reached, goes on at ${clock(found.until)}`;
+    case 'offline':
+      return 'No connection to GitHub';
+    case 'broken':
+      return 'GitHub gave no usable answer';
+    default:
+      return '';
+  }
+}
+
+function put(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+function showState(): void {
+  const lines = [];
+  const more = news.kept?.numbers.more;
+  if (more !== undefined && roll !== undefined) {
+    lines.push(`Only the ${numbers.format(roll.rows.length)} repositories pushed last`);
+  }
+  if (roll?.built !== undefined) {
+    lines.push(`Checks, versions and commits from ${age(roll.built.at, Date.now())}`);
+  }
+  put(state, describe(news));
+  put(extraState, lines.join('. '));
+  put(alarm, news.kept === undefined ? '' : explain(news));
+  for (const button of retries) {
+    button.hidden = !['offline', 'broken'].includes(news.problem?.reason ?? '');
+    button.disabled = news.busy;
+  }
+}
+
+function showProblem(text: string, askAnother: boolean): void {
+  problem.hidden = false;
+  overview.hidden = true;
+  put(problemTitle, text);
+  other.hidden = !askAnother;
+}
+
+async function show(latest: News): Promise<void> {
+  news = latest;
+  const file = await built;
+  if (news !== latest) {
+    return;
+  }
+  const { kept, problem: found } = latest;
+  if (found?.reason === 'missing') {
+    showProblem(`GitHub knows no ${title.textContent}`, true);
+  } else if (kept === undefined && found !== undefined) {
+    showProblem(explain(latest), false);
+  } else {
+    problem.hidden = true;
+    overview.hidden = false;
+  }
+  if (kept !== undefined) {
+    roll = makeRoll(kept.numbers, file, foundation);
+    showOwner(roll.owner);
+    showTotals(roll.totals, kept.numbers.more);
+    showRows();
+  }
+  overview.setAttribute('aria-busy', String(kept === undefined));
+  showState();
+}
+
+function change(changed: Partial<Choice>): void {
+  choice = { ...choice, ...changed };
+  history.replaceState(null, '', `${location.pathname}${writeChoice(location.search, choice)}`);
+  showRows();
+}
+
+function listen(): void {
+  search.value = choice.search;
+  search.addEventListener('input', () => change({ search: search.value }));
+  for (const button of filters) {
+    const show = kinds.find((kind) => kind === button.dataset['show']);
+    button.addEventListener('click', () => change({ show }));
+  }
+  for (const button of heads) {
+    const order = orders.find((one) => one === button.dataset['order']) ?? 'pushed';
+    button.addEventListener('click', () => {
+      const active = button.closest('th')?.hasAttribute('aria-sort') ?? false;
+      change({ order, reversed: active && !choice.reversed });
+    });
+  }
+  sort.addEventListener('change', () => {
+    change({ order: orders.find((one) => one === sort.value) ?? 'pushed', reversed: false });
+  });
+  nothingReset.addEventListener('click', () => {
+    search.value = '';
+    change({ show: undefined, search: '' });
+    search.focus();
+  });
+  other.addEventListener('submit', (event) => {
+    event.preventDefault();
+    location.search = `?org=${encodeURIComponent(otherName.value.trim())}`;
+  });
+}
+
+async function start(): Promise<void> {
+  listen();
+  const { hostname, search: query } = location;
+  const known = knownOwner({ search: query, hostname, named: meta('owner') });
+  const owner = known ?? fallbackOwner((await built)?.owner);
+  showOwner(owner);
+  if (!isLogin(owner)) {
+    otherName.value = askedOwner(query) ?? '';
+    news = { kept: undefined, problem: undefined, busy: false };
+    showProblem('Not a name on GitHub', true);
+    showState();
+    return;
+  }
+  showPicture(owner);
+  const refresher = new Refresher(owner, (latest) => void show(latest));
+  for (const button of retries) {
+    button.addEventListener('click', () => refresher.again());
+  }
+  refresher.start();
+  setInterval(() => {
+    showState();
+    table.tick();
+  }, 30 * second);
+}
+
+void start();

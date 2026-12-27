@@ -1,3 +1,5 @@
+/* Hallmark v2.0.0 custom, shape: app screen, scope: app, modes: light+dark, system: example A */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, the ledger is kept on purpose because the owner chose it */
 :root {
   color-scheme: light dark;
 
@@ -5,77 +7,62 @@
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
+  --space-5: 1.75rem;
+  --space-6: 2.5rem;
+  --space-7: 3.5rem;
 
-  --size-1: 1rem;
-  --size-2: 1.25rem;
-  --size-3: 1.5rem;
-  --size-4: 2rem;
-  --size-5: 2.5rem;
-  --size-6: 3rem;
+  --control: 2.25rem;
+  --control-touch: 3rem;
+  --mark: 1.75rem;
+  --row: 2.8125rem;
+  --field: 15rem;
+  --page: 88rem;
 
   --font-text: system-ui, sans-serif;
-  --font-code: ui-monospace, monospace;
-  --text-small: 0.875rem;
-  --text-body: 1.125rem;
+  --text-small: 0.9rem;
+  --text-table: 0.92rem;
+  --text-body: 1rem;
   --text-large: 1.5rem;
-  --text-title: 2.25rem;
-  --text-heading: clamp(2.25rem, 0.75rem + 6vw, 6.5rem);
-  --text-display: clamp(3rem, 0.5rem + min(14vw, 24vh), 14rem);
+  --text-figure: 2.25rem;
   --line-body: 1.5;
-  --line-heading: 1.1;
+  --line-heading: 1.15;
   --weight-body: 400;
-  --weight-strong: 800;
+  --weight-label: 500;
+  --weight-strong: 700;
+  --weight-figure: 600;
 
-  --background: light-dark(#f5f5f0, #131311);
-  --surface: light-dark(#ffffff, #1f1f1c);
-  --text: light-dark(#151513, #f2f1ea);
-  --text-muted: light-dark(#5c5b54, #a9a79d);
-  --border: light-dark(#7f7d74, #7d7b72);
-  --accent: light-dark(#ffd60a, #ffd60a);
-  --accent-hover: light-dark(#ffe24d, #ffe24d);
-  --text-on-accent: light-dark(#151513, #151513);
-  --text-on-accent-muted: light-dark(#565000, #565000);
-  --focus: light-dark(#151513, #f2f1ea);
-  --danger: light-dark(#ab1f16, #ff9489);
-  --warning: light-dark(#7d4b00, #ffbd59);
-  --success: light-dark(#1b6335, #82dd9f);
-  --info: light-dark(#1a5599, #92c5ff);
-  --selected: light-dark(#fff1a8, #453c0b);
-  --disabled: light-dark(#b9b7ad, #55534c);
-  --overlay: light-dark(rgb(21 21 19 / 40%), rgb(0 0 0 / 60%));
+  --background: light-dark(#ffffff, #16181b);
+  --surface: light-dark(#f3f4f5, #24272c);
+  --text: light-dark(#17181a, #eceef0);
+  --text-muted: light-dark(#61656c, #a3a8af);
+  --line: light-dark(#e3e5e8, #30343a);
+  --border: light-dark(#878c94, #767c85);
+  --accent: light-dark(#dfe2e6, #3b4048);
+  --text-on-accent: var(--text);
+  --ink-on-light: #17181a;
+  --ink-on-dark: #ffffff;
+  --focus: light-dark(#17181a, #eceef0);
+  --danger: light-dark(#b3261e, #ff958c);
 
   --border-thin: 1px;
-  --border-thick: 2px;
-
-  --radius-small: 0.5rem;
-  --radius-large: 1.5rem;
-
-  --shadow-raised: 0 1px 2px light-dark(rgb(21 21 19 / 16%), rgb(0 0 0 / 40%));
-  --shadow-floating: 0 8px 24px light-dark(rgb(21 21 19 / 16%), rgb(0 0 0 / 40%));
-
+  --radius: 0.5rem;
   --focus-width: 2px;
-  --focus-offset: 3px;
+  --focus-offset: 2px;
 
-  --layer-raised: 1;
-  --layer-sticky: 2;
-  --layer-menu: 3;
-  --layer-dialog: 4;
-  --layer-notification: 5;
-  --layer-tooltip: 6;
+  --duration: 120ms;
+  --ease: cubic-bezier(0, 0, 0.2, 1);
+}
 
-  --duration-enter: 200ms;
-  --duration-leave: 120ms;
-  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
-  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+:root[data-accent="light"] {
+  --text-on-accent: var(--ink-on-light);
+}
+
+:root[data-accent="dark"] {
+  --text-on-accent: var(--ink-on-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-enter: 0ms;
-    --duration-leave: 0ms;
+    --duration: 0ms;
   }
 }

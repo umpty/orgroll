@@ -1,0 +1,143 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'it needs no browser');
+
+let directory = '';
+let site = '';
+
+// Answers like gh: the page of the repository, then one recorded answer for each question.
+const gh = `#!/bin/bash
+if [[ $* == *pages* ]]; then
+  [ -n "$ADDRESS" ] && echo "$ADDRESS"
+  exit
+fi
+turn=$(cat "$FAKE/turn")
+echo $((turn + 1)) > "$FAKE/turn"
+jq -e ".[$turn]" "$FAKE/answers.json"
+`;
+
+type Answer = {
+  data: { repositoryOwner: { repositories: { nodes: Record<string, unknown>[] } } };
+  errors?: object[];
+};
+
+function isAnswers(value: unknown): value is Answer[] {
+  return Array.isArray(value);
+}
+
+function answers(): Answer[] {
+  const value: unknown = JSON.parse(readFileSync('test/answers/graphql.json', 'utf8'));
+  if (!isAnswers(value)) {
+    throw new Error('the recorded answers are damaged');
+  }
+  return value;
+}
+
+function collect(given: unknown, environment: Record<string, string> = {}) {
+  writeFileSync(join(directory, 'answers.json'), JSON.stringify(given));
+  writeFileSync(join(directory, 'turn'), '0');
+  return spawnSync('bash', ['.github/collect.sh', site], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${directory}:${process.env['PATH']}`,
+      FAKE: directory,
+      PAUSE: '0',
+      ADDRESS: 'https://acme.github.io/overview/',
+      GITHUB_REPOSITORY: 'acme/overview',
+      GITHUB_REPOSITORY_OWNER: 'acme',
+      ...environment,
+    },
+  });
+}
+
+type Written = { repositories: Record<string, Record<string, unknown>> };
+
+function isWritten(value: unknown): value is Written {
+  return typeof value === 'object' && value !== null && 'repositories' in value;
+}
+
+function written(): Written {
+  const value: unknown = JSON.parse(readFileSync(join(site, 'data.json'), 'utf8'));
+  if (!isWritten(value)) {
+    throw new Error('the file has no repositories');
+  }
+  return value;
+}
+
+test.beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'orgroll-'));
+  site = join(directory, 'site');
+  cpSync('dist', site, { recursive: true });
+  writeFileSync(join(directory, 'gh'), gh);
+  chmodSync(join(directory, 'gh'), 0o755);
+});
+
+test.afterEach(() => rmSync(directory, { recursive: true }));
+
+test('writes every page of repositories', () => {
+  const { status, stdout } = collect(answers());
+  expect(stdout).toBe('umpty: 54 repositories\n');
+  expect(status).toBe(0);
+  const { repositories } = written();
+  expect(repositories['hardfold']).toMatchObject({ version: 'v0.1.0', checks: 'passing' });
+  expect(repositories['hardfold']?.['mark']).toMatch(/^<svg/);
+  expect(readFileSync(join(site, '404.html'), 'utf8')).toContain('<base href="/overview/"');
+});
+
+test('never writes a private repository, also when the token can see it', () => {
+  const given = answers();
+  const nodes = given[0]?.data.repositoryOwner.repositories.nodes ?? [];
+  nodes.push({ ...nodes[0], name: 'hidden-one', isPrivate: true });
+  nodes.push({ ...nodes[0], name: 'hidden-two', visibility: 'INTERNAL' });
+  expect(collect(given).status).toBe(0);
+  expect(readFileSync(join(site, 'data.json'), 'utf8')).not.toContain('hidden-');
+});
+
+test('a refused check is unknown and not passing', () => {
+  const given = answers();
+  const first = given[0];
+  const nodes = first?.data.repositoryOwner.repositories.nodes ?? [];
+  if (first === undefined) {
+    throw new Error('there is no answer');
+  }
+  const path = ['repositoryOwner', 'repositories', 'nodes', 1, 'defaultBranchRef', 'target'];
+  first.errors = [{ type: 'FORBIDDEN', path }];
+  nodes[1] = { ...nodes[1], name: 'refused' };
+  expect(collect(given).status).toBe(0);
+  expect(written().repositories['refused']?.['checks']).toBe('unknown');
+});
+
+test('a large picture is only announced', () => {
+  const given = answers();
+  const nodes = given[0]?.data.repositoryOwner.repositories.nodes ?? [];
+  nodes[0] = { ...nodes[0], name: 'large', mark: { byteSize: 9000, text: 'x' } };
+  collect(given);
+  expect(written().repositories['large']?.['mark']).toBe(true);
+});
+
+test('fails without a list, and leaves the site as it was', () => {
+  const { status, stderr } = collect([]);
+  expect(status).toBe(1);
+  expect(stderr).toContain('GitHub did not list the repositories of acme');
+  expect(readFileSync(join(site, 'data.json'), 'utf8').trim()).toBe('{}');
+});
+
+test('says what to do when Pages is off', () => {
+  const { status, stderr } = collect(answers(), { ADDRESS: '' });
+  expect(status).toBe(1);
+  expect(stderr).toContain('Settings, Pages, Source');
+});
+
+test('follows the owner that the page names', () => {
+  const page = join(site, 'index.html');
+  const html = readFileSync(page, 'utf8');
+  expect(html).toMatch(/<meta name="owner" content="">/);
+  writeFileSync(page, html.replace('name="owner" content=""', 'name="owner" content="other"'));
+  expect(collect([]).stderr).toContain('of other');
+  expect(execFileSync('ls', [site], { encoding: 'utf8' })).not.toContain('old');
+});
