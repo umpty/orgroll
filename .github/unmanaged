@@ -1,3 +1,4 @@
 .github/dependabot.yml
 .github/workflows/ci.yml
+.github/workflows/tag.yml
 test/e2e/site.ts

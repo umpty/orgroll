@@ -127,6 +127,36 @@ body {
   min-inline-size: 0;
 }
 
+.turn {
+  flex: none;
+  inline-size: var(--control);
+  background: none;
+}
+
+.turn::before {
+  display: block;
+  inline-size: 0;
+  margin-inline: auto;
+  border: 0.3125rem solid transparent;
+  border-block-start-color: currentcolor;
+  border-block-end-width: 0;
+  content: "";
+}
+
+.turn[aria-pressed="true"]::before {
+  border-block-start-width: 0;
+  border-block-end: 0.3125rem solid currentcolor;
+}
+
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .nothing {
   display: grid;
   justify-items: start;
@@ -315,7 +345,8 @@ table[data-split] .open {
     gap: var(--space-4) clamp(1.5rem, 4vw, var(--space-7));
   }
 
-  .sorting {
+  .sorting,
+  .turn {
     display: none;
   }
 

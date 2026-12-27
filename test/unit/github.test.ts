@@ -121,7 +121,7 @@ test('counts pull requests for each repository', async () => {
   searching({ body: { total_count: 3, incomplete_results: false, items } });
   const { pulls: found } = await readNumbers('umpty');
   expect(found?.total).toBe(3);
-  expect(found?.each?.['one']).toBe(2);
+  expect(found?.each?.get('one')).toBe(2);
 });
 
 test('knows only the total of many pull requests', async () => {

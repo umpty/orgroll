@@ -7,7 +7,8 @@ const retry = 2 * minute;
 // A timer that is asked to wait longer than 24 days goes off at once.
 const longestSleep = 10 * minute;
 
-export type Problem = { readonly reason: Reason; readonly until: number };
+/** `near` is a limit that GitHub did not have to name: the page holds back by itself. */
+export type Problem = { readonly reason: Reason | 'near'; readonly until: number };
 
 export type News = {
   readonly kept: Kept | undefined;
@@ -75,9 +76,7 @@ export class Refresher {
   #adopt(): void {
     const found = recall(this.#owner);
     if (found !== undefined && found.at > (this.#kept?.at ?? 0)) {
-      this.#kept = found;
-      this.#problem = undefined;
-      this.#next = found.at + interval(found.numbers);
+      this.#keep(found);
     }
     const until = recallLimit();
     if (until > Date.now() && this.#next < Date.now()) {
@@ -85,18 +84,22 @@ export class Refresher {
     }
   }
 
+  #keep(kept: Kept): void {
+    const planned = kept.at + interval(kept.numbers);
+    const rest = kept.numbers.rest ?? 0;
+    this.#kept = kept;
+    this.#problem = rest > planned ? { reason: 'near', until: rest } : undefined;
+    this.#next = Math.max(planned, rest);
+  }
+
   async #read(): Promise<void> {
     this.#busy = true;
     this.#say();
     try {
       const numbers = await readNumbers(this.#owner);
-      this.#kept = { at: Date.now(), numbers };
-      this.#problem = undefined;
-      this.#next = Date.now() + interval(numbers);
-      remember(this.#kept);
-      if (numbers.rest !== undefined) {
-        this.#next = Math.max(this.#next, numbers.rest);
-      }
+      const kept = { at: Date.now(), numbers };
+      this.#keep(kept);
+      remember(kept);
     } catch (error) {
       this.#problem = explain(error);
       this.#next =

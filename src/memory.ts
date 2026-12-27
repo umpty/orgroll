@@ -4,7 +4,7 @@ import { count, fields, isFields, list, text } from './value.ts';
 
 const prefix = 'orgroll:numbers:';
 const limitKey = 'orgroll:limit';
-const version = 1;
+const version = 2;
 const mostOwners = 3;
 const longestWait = 2 * 60 * 60 * 1000;
 
@@ -46,11 +46,12 @@ function parsePulls(value: unknown): Numbers['pulls'] {
   if (known === undefined) {
     return undefined;
   }
-  const entries = Object.entries(fields(each)).flatMap(([name, found]) => {
+  const entries = list(each).flatMap((entry) => {
+    const [name, found] = list(entry);
     const pulls = count(found);
-    return pulls === undefined ? [] : [[name, pulls] as const];
+    return isName(name) && pulls !== undefined ? [[name, pulls] as const] : [];
   });
-  return { total: known, each: isFields(each) ? Object.fromEntries(entries) : undefined };
+  return { total: known, each: Array.isArray(each) ? new Map(entries) : undefined };
 }
 
 function parse(value: unknown): Kept | undefined {
@@ -68,6 +69,7 @@ function parse(value: unknown): Kept | undefined {
     return undefined;
   }
   const { more } = found;
+  const rest = count(found['rest']);
   return {
     at: kept,
     numbers: {
@@ -77,7 +79,7 @@ function parse(value: unknown): Kept | undefined {
       more: isFields(more) ? { total: count(more['total']) } : undefined,
       pulls: parsePulls(found['pulls']),
       pages: count(found['pages']) ?? 1,
-      rest: undefined,
+      rest: rest !== undefined && rest < Date.now() + longestWait ? rest : undefined,
     },
   };
 }
@@ -104,13 +106,15 @@ function keptOwners(): string[] {
 /** Keeps the numbers for the next visit. Without storage the page works, and asks GitHub more often. */
 export function remember({ at, numbers }: Kept): void {
   const key = keyOf(numbers.owner);
-  const value = { version, at, numbers };
-  const kept = write(key, value);
+  const { pulls } = numbers;
+  const kept = pulls && { ...pulls, each: pulls.each && [...pulls.each] };
+  const value = { version, at, numbers: { ...numbers, pulls: kept } };
+  const written = write(key, value);
   const others = keptOwners().filter((other) => other !== key);
-  for (const other of kept ? others.slice(mostOwners - 1) : others) {
+  for (const other of written ? others.slice(mostOwners - 1) : others) {
     localStorage.removeItem(other);
   }
-  if (!kept) {
+  if (!written) {
     write(key, value);
   }
 }

@@ -23,7 +23,7 @@ export function numbers(changes: Partial<Numbers> = {}): Numbers {
     id: 1,
     repositories: [repository()],
     more: undefined,
-    pulls: { total: 0, each: {} },
+    pulls: { total: 0, each: new Map() },
     pages: 1,
     rest: undefined,
     ...changes,

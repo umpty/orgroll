@@ -31,3 +31,7 @@ def mark:
     ] | from_entries
   )
 }
+| ($repository | split("/")) as [$owner, $name]
+| if ($owner | ascii_downcase) == (.owner | ascii_downcase) and .repositories[$name] != null
+  then .repositories[$name].checks = $own
+  else . end

@@ -20,9 +20,14 @@ test.each([
   expect(knownOwner({ ...nothing, ...clues })).toBe(owner);
 });
 
-test('falls back to the build and then to the example', () => {
-  expect(fallbackOwner('acme')).toBe('acme');
-  expect(fallbackOwner(undefined)).toBe('umpty');
+test('follows the build, has an example on this machine and none anywhere else', () => {
+  expect(fallbackOwner('acme', 'localhost')).toBe('acme');
+  for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+    expect(fallbackOwner(undefined, host)).toBe('umpty');
+  }
+  for (const host of ['example.com', 'localhost.example.com', '127.0.0.1.example.com']) {
+    expect(fallbackOwner(undefined, host)).toBeUndefined();
+  }
 });
 
 test.each(['a', 'umpty', 'A-1', 'name_corp', 'a'.repeat(39)])('accepts the login %s', (name) => {

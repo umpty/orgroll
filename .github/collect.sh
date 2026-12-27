@@ -30,7 +30,7 @@ ask() {
   local try
   for try in 1 2 3; do
     # One refused field makes gh fail, and the rest of the answer is still good.
-    gh api graphql -F owner="$owner" -F query=@"$here/collect.graphql" "$@" > "$work/answer" 2> "$work/problem" || true
+    gh api graphql -f owner="$owner" -F query=@"$here/collect.graphql" "$@" > "$work/answer" 2> "$work/problem" || true
     if jq -e '.data.repositoryOwner.repositories.nodes | type == "array"' "$work/answer" > /dev/null 2>&1; then
       return
     fi
@@ -51,7 +51,11 @@ for ((page = 1; page <= pages; page++)); do
   ask -f after="$after"
 done
 
-jq -s --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" -f "$here/collect.jq" "$work/answers" > "$work/data.json"
+# This program runs in a check of the commit it asks about, which would make that commit unfinished.
+gh api graphql -f owner="${GITHUB_REPOSITORY%%/*}" -f name="${GITHUB_REPOSITORY#*/}" -F query=@"$here/own.graphql" > "$work/own" 2> /dev/null || true
+own=$(jq -r --argjson run "${GITHUB_RUN_ID:-0}" -f "$here/own.jq" "$work/own" 2> /dev/null) || own=unknown
+
+jq -s --arg repository "$GITHUB_REPOSITORY" --arg own "${own:-unknown}" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" -f "$here/collect.jq" "$work/answers" > "$work/data.json"
 jq -r '"\(.owner): \(.repositories | length) repositories"' "$work/data.json"
 mv "$work/data.json" "$site/data.json"
 chmod 644 "$site/data.json"

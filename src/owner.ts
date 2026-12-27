@@ -1,6 +1,7 @@
 import { text } from './value.ts';
 
 const example = 'umpty';
+const local = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const login = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
 const pages = '.github.io';
 const longest = 60;
@@ -28,7 +29,7 @@ export function knownOwner({ search, hostname, named }: Clues): string | undefin
   return askedOwner(search) ?? (named.trim() || (isLogin(own) ? own : undefined));
 }
 
-/** Follows the build of the site where nothing else tells, and shows an example without that. */
-export function fallbackOwner(built: string | undefined): string {
-  return built ?? example;
+/** Follows the build of the site where nothing else tells. Only this machine gets an example. */
+export function fallbackOwner(built: string | undefined, hostname: string): string | undefined {
+  return built ?? (local.test(hostname) ? example : undefined);
 }
