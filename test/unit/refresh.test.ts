@@ -79,6 +79,7 @@ test('asks at most half of what GitHub allows, whatever the size', async () => {
   expect(asked).toBeGreaterThan(25);
   expect(asked).toBeLessThanOrEqual(31);
   expect(interval(numbers({ pages: 10 }))).toBe(20 * minute);
+  expect(interval(numbers({ pages: 10, more: { total: 7000 } }))).toBe(22 * minute);
 });
 
 test('asks nothing while the page is hidden, and at once when it comes back', async () => {

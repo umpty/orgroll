@@ -95,6 +95,9 @@ test('shows the owner, the totals and the rows, and leaves out what it does not 
     'https://github.com/Umpty/alpha',
   );
   await vi.waitFor(() => expect(document.documentElement.dataset['accent']).toBe('light'));
+  expect(document.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe(
+    'https://avatars.githubusercontent.com/u/1?s=80',
+  );
   await vi.waitFor(() => expect(document.querySelectorAll('.mark[data-shown]')).toHaveLength(1));
 });
 
