@@ -3,7 +3,7 @@ import { age, clock } from './age.ts';
 import { readBuilt } from './built.ts';
 import { type Choice, choose, type Order, orders, readChoice, writeChoice } from './choice.ts';
 import { Marks } from './marks.ts';
-import { askedOwner, fallbackOwner, isLogin, knownOwner } from './owner.ts';
+import { fallbackOwner, isLogin, knownOwner } from './owner.ts';
 import { find, findAll } from './page.ts';
 import { type News, Refresher } from './refresh.ts';
 import { kinds, makeRoll, type Roll, type Totals } from './roll.ts';
@@ -33,6 +33,8 @@ const nothingTitle = find('#nothing-title', HTMLParagraphElement);
 const nothingReset = find('#nothing-reset', HTMLButtonElement);
 const filters = findAll('[data-show]', HTMLButtonElement);
 const heads = findAll('[data-order]', HTMLButtonElement);
+const turn = find('#turn', HTMLButtonElement);
+const counted = find('#found', HTMLParagraphElement);
 const retries = findAll('.retry', HTMLButtonElement);
 
 const shared = new Set(meta('shared').toLowerCase().split(/\s+/).filter(Boolean));
@@ -138,6 +140,7 @@ function showOrder({ split, checked }: Roll, order: Order): void {
     option.disabled = option.hidden;
   }
   sort.value = order;
+  turn.setAttribute('aria-pressed', String(choice.reversed));
 }
 
 function showRows(): void {
@@ -161,7 +164,7 @@ function describe({ kept, busy, problem: found }: News): string {
     return busy ? 'Loading' : '';
   }
   const old = Date.now() - kept.at >= fresh;
-  if (found !== undefined || old) {
+  if (old || (found !== undefined && found.reason !== 'near')) {
     return `${busy ? 'Updating, numbers' : 'Numbers'} from ${age(kept.at, Date.now())}`;
   }
   return 'Live from GitHub';
@@ -169,6 +172,8 @@ function describe({ kept, busy, problem: found }: News): string {
 
 function explain({ problem: found }: News): string {
   switch (found?.reason) {
+    case 'near':
+      return `GitHub's limit is near, goes on at ${clock(found.until)}`;
     case 'limit':
       return `GitHub's limit is reached, goes on at ${clock(found.until)}`;
     case 'offline':
@@ -195,12 +200,17 @@ function showState(): void {
   if (roll?.built !== undefined) {
     lines.push(`Checks, versions and commits read ${age(roll.built.at, Date.now())}`);
   }
+  const focused = retries.some((button) => button === document.activeElement);
   put(state, describe(news));
   put(extraState, lines.join('. '));
   put(alarm, news.kept === undefined ? '' : explain(news));
   for (const button of retries) {
     button.hidden = !['offline', 'broken'].includes(news.problem?.reason ?? '');
-    button.disabled = news.busy;
+    // A button that is really disabled would lose the focus of the keyboard.
+    button.setAttribute('aria-disabled', String(news.busy));
+  }
+  if (focused && retries.every((button) => button.closest('[hidden]') !== null)) {
+    title.focus();
   }
 }
 
@@ -247,6 +257,8 @@ function change(changed: Partial<Choice>): void {
   choice = { ...choice, ...changed };
   history.replaceState(null, '', `${location.pathname}${writeChoice(location.search, choice)}`);
   showRows();
+  const rows = document.querySelectorAll('#repositories > tbody > tr').length;
+  put(counted, rows === 1 ? '1 repository' : `${numbers.format(rows)} repositories`);
 }
 
 function listen(): void {
@@ -266,6 +278,7 @@ function listen(): void {
   sort.addEventListener('change', () => {
     change({ order: orders.find((one) => one === sort.value) ?? 'pushed', reversed: false });
   });
+  turn.addEventListener('click', () => change({ reversed: !choice.reversed }));
   nothingReset.addEventListener('click', () => {
     search.value = '';
     change({ show: undefined, search: '' });
@@ -281,15 +294,14 @@ async function start(): Promise<void> {
   listen();
   const { hostname, search: query } = location;
   const known = knownOwner({ search: query, hostname, named: meta('owner') });
-  const owner = known ?? fallbackOwner((await built)?.owner);
-  showOwner(owner);
-  if (!isLogin(owner)) {
-    otherName.value = askedOwner(query) ?? '';
+  const owner = known ?? fallbackOwner((await built)?.owner, hostname);
+  if (owner === undefined || !isLogin(owner)) {
     news = { kept: undefined, problem: undefined, busy: false };
-    showProblem('Not a name on GitHub', true);
+    showProblem(owner === undefined ? 'Choose an organization' : 'Not a name on GitHub', true);
     showState();
     return;
   }
+  showOwner(owner);
   const refresher = new Refresher(owner, (latest) => void show(latest));
   for (const button of retries) {
     button.addEventListener('click', () => refresher.again());

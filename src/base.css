@@ -61,7 +61,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -71,6 +71,7 @@ button:disabled {
 .asking > *,
 .nothing > button,
 .search,
+.turn,
 #sort {
   min-block-size: var(--control);
   border: var(--border-thin) solid var(--line);
@@ -131,6 +132,7 @@ button:disabled {
   .asking > *,
   .nothing > button,
   .search,
+  .turn,
   #sort {
     min-block-size: var(--control-touch);
   }

@@ -8,7 +8,16 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 test.each([
-  numbers({ more: { total: 5 }, pulls: { total: 1, each: { one: 1 } } }),
+  numbers({
+    more: { total: 5 },
+    pulls: {
+      total: 1,
+      each: new Map([
+        ['constructor', 1],
+        ['__proto__', 2],
+      ]),
+    },
+  }),
   numbers({ more: { total: undefined }, pulls: { total: 900, each: undefined } }),
   numbers({ pulls: undefined, repositories: [repository({ pushedAt: undefined })] }),
 ])('returns what was kept', (kept) => {
@@ -20,10 +29,11 @@ test.each([
   '',
   '{',
   'null',
+  '{"version":1}',
   '{"version":2}',
-  '{"version":1,"at":1}',
-  '{"version":1,"at":99999999999999,"numbers":{"repositories":[]}}',
-  '{"version":1,"at":1,"numbers":{"repositories":[{"name":"one"}]}}',
+  '{"version":2,"at":1}',
+  '{"version":2,"at":99999999999999,"numbers":{"repositories":[]}}',
+  '{"version":2,"at":1,"numbers":{"repositories":[{"name":"one"}]}}',
 ])('ignores damaged numbers: %s', (stored) => {
   localStorage.setItem(key, stored);
   expect(recall('umpty')).toBeUndefined();
@@ -71,4 +81,12 @@ test('remembers the limit, unless it is too far away to be true', () => {
   expect(recallLimit()).toBe(soon);
   rememberLimit(Date.now() + 1e10);
   expect(recallLimit()).toBe(0);
+});
+
+test('remembers until when it holds back, unless that is too far away to be true', () => {
+  const rest = Date.now() + 1000;
+  remember({ at: 5, numbers: numbers({ rest }) });
+  expect(recall('umpty')?.numbers.rest).toBe(rest);
+  remember({ at: 5, numbers: numbers({ rest: Date.now() + 1e10 }) });
+  expect(recall('umpty')?.numbers.rest).toBeUndefined();
 });

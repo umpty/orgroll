@@ -74,7 +74,8 @@ function total(rows: readonly Row[], numbers: Numbers, extras: readonly Extra[])
   const each = numbers.pulls?.each;
   const all = numbers.more === undefined ? numbers.pulls?.total : undefined;
   const pulls = each === undefined ? all : sum(rows.map((row) => row.pulls ?? 0));
-  const commits = extras.flatMap((extra) => extra.commits ?? []);
+  // The commits of a fork are for the most part those of its original.
+  const commits = rows.flatMap((row) => (row.fork ? [] : (row.extra?.commits ?? [])));
   const known = extras.filter((extra) => extra.checks !== 'unknown');
   return {
     repositories: rows.length,
@@ -100,7 +101,7 @@ export function makeRoll(
   const built = file?.owner.toLowerCase() === owner.toLowerCase() ? file : undefined;
   const rows = numbers.repositories.map((repository): Row => {
     const extra = built?.each.get(repository.name);
-    const open = pulls?.each && Math.min(pulls.each[repository.name] ?? 0, repository.open);
+    const open = pulls?.each && Math.min(pulls.each.get(repository.name) ?? 0, repository.open);
     return {
       ...repository,
       kind: kindOf(repository, extra, isShared(repository, owner, shared)),

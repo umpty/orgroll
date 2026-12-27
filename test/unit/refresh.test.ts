@@ -135,14 +135,27 @@ test('does not spin when GitHub names a moment far away', async () => {
   expect(asked).toBe(1);
 });
 
-test('waits for the next hour when little is left', async () => {
+test('says that it waits for the next hour when little is left, also after a reload', async () => {
   const reset = Date.now() + 30 * minute;
   reply = () => good({ 'x-ratelimit-remaining': '5', 'x-ratelimit-reset': String(reset / 1000) });
-  await begin();
-  await pass(29);
+  const { last } = await begin();
+  const near = { reason: 'near', until: reset };
+  expect(last()?.problem).toEqual(near);
+  await pass(20);
+  const second = await begin();
+  expect(second.last()?.problem).toEqual(near);
+  await pass(9);
   expect(asked).toBe(1);
+  reply = good;
   await pass(1);
-  expect(asked).toBe(2);
+  expect(asked).toBeGreaterThan(1);
+  expect(last()?.problem).toBeUndefined();
+});
+
+test('says nothing when the limit ends before it would ask again', async () => {
+  const reset = Date.now() + minute;
+  reply = () => good({ 'x-ratelimit-remaining': '5', 'x-ratelimit-reset': String(reset / 1000) });
+  expect((await begin()).last()?.problem).toBeUndefined();
 });
 
 test('tries again after a failure, and at once when somebody asks', async () => {

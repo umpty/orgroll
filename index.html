@@ -22,7 +22,7 @@
   <body>
     <header class="bar">
       <div id="picture" class="picture" hidden></div>
-      <h1 id="title">Repositories</h1>
+      <h1 id="title" tabindex="-1">Repositories</h1>
       <div class="states">
         <p id="state">Loading</p>
         <p id="extra-state"></p>
@@ -109,6 +109,7 @@
                 <option value="checks">Checks</option>
               </select></label
             >
+            <button id="turn" class="turn" type="button" aria-pressed="false" aria-label="Reversed"></button>
           </div>
         </div>
         <table id="repositories" data-split>
@@ -165,6 +166,7 @@
             </tr>
           </tbody>
         </table>
+        <p id="found" class="unseen" role="status"></p>
         <div id="nothing" class="nothing" hidden>
           <p id="nothing-title" role="status">Nothing found</p>
           <button id="nothing-reset" type="button">Show all</button>

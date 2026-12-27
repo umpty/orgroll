@@ -48,7 +48,7 @@ export class Table {
   /** Brings the ages up to date. */
   tick(): void {
     const now = Date.now();
-    for (const element of this.#body.querySelectorAll('time')) {
+    for (const element of this.#body.querySelectorAll<HTMLTimeElement>('time[datetime]')) {
       const text = age(Date.parse(element.dateTime), now);
       if (element.textContent !== text) {
         element.textContent = text;
@@ -110,9 +110,10 @@ export class Table {
     element.toggleAttribute('data-failing', row.extra?.checks === 'failing');
     const time = find('time', HTMLTimeElement, element);
     if (row.pushedAt === undefined) {
-      time.remove();
+      time.hidden = true;
     } else {
       const pushed = new Date(row.pushedAt);
+      time.hidden = false;
       time.dateTime = pushed.toISOString();
       time.title = pushed.toLocaleString();
     }

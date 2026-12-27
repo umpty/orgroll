@@ -71,7 +71,8 @@ The policy of the page allows scripts from the site alone, and requests to the s
 
 ## Deviations
 
-- `pages.yml` publishes the site in place of the deploy job of the template, at every merge and every half hour, because the file with the checks is part of what is published. It builds the commit that the checks passed on once more.
+- `pages.yml` publishes the site in place of the deploy job of the template, at every merge and by a schedule of every half hour, because the file with the checks is part of what is published. GitHub starts the schedules of this organization late: the daily one of `umpty/.github` came about seven hours after its time on four days in December 2026. No other trigger works without a stored token, so the page shows the age instead of a promise. It builds the commit that the checks passed on once more.
+- A fork does not run the checks of umpty and makes no tags or releases: `ci.yml` and `tag.yml` stop there, and `fork.yml` publishes at every sync.
 - The page has no canonical address: a fork would name the page of somebody else.
 - `test/e2e/site.ts` belongs to this project. It allows requests to GitHub, which it answers from recorded answers.
 

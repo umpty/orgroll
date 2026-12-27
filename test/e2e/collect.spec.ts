@@ -8,11 +8,20 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'it needs no browser'
 
 let directory = '';
 let site = '';
+let own: unknown = {};
 
 // Answers like gh: the page of the repository, then one recorded answer for each question.
 const gh = `#!/bin/bash
 if [[ $* == *pages* ]]; then
   [ -n "$ADDRESS" ] && echo "$ADDRESS"
+  exit
+fi
+if [[ " $*" == *" -F owner="[0-9]* ]]; then
+  echo "Could not coerce value to String" >&2
+  exit 1
+fi
+if [[ $* == *own.graphql* ]]; then
+  cat "$FAKE/own.json"
   exit
 fi
 turn=$(cat "$FAKE/turn")
@@ -40,6 +49,7 @@ function answers(): Answer[] {
 function collect(given: unknown, environment: Record<string, string> = {}) {
   writeFileSync(join(directory, 'answers.json'), JSON.stringify(given));
   writeFileSync(join(directory, 'turn'), '0');
+  writeFileSync(join(directory, 'own.json'), JSON.stringify(own));
   return spawnSync('bash', ['.github/collect.sh', site], {
     encoding: 'utf8',
     env: {
@@ -50,6 +60,7 @@ function collect(given: unknown, environment: Record<string, string> = {}) {
       ADDRESS: 'https://acme.github.io/overview/',
       GITHUB_REPOSITORY: 'acme/overview',
       GITHUB_REPOSITORY_OWNER: 'acme',
+      GITHUB_RUN_ID: '7',
       ...environment,
     },
   });
@@ -70,6 +81,7 @@ function written(): Written {
 }
 
 test.beforeEach(() => {
+  own = {};
   directory = mkdtempSync(join(tmpdir(), 'orgroll-'));
   site = join(directory, 'site');
   cpSync('dist', site, { recursive: true });
@@ -151,4 +163,59 @@ test('follows the owner that the page names', () => {
   writeFileSync(page, html.replace('name="owner" content=""', 'name="owner" content="other"'));
   expect(collect([]).stderr).toContain('of other');
   expect(execFileSync('ls', [site], { encoding: 'utf8' })).not.toContain('old');
+});
+
+const run = (status: string, conclusion: string | null, id: number) => ({
+  __typename: 'CheckRun',
+  status,
+  conclusion,
+  checkSuite: { workflowRun: { databaseId: id } },
+});
+const publishing = run('IN_PROGRESS', null, 7);
+
+for (const [state, nodes] of [
+  ['passing', [run('COMPLETED', 'SUCCESS', 7), run('COMPLETED', 'SKIPPED', 6), publishing]],
+  ['failing', [run('COMPLETED', 'FAILURE', 6), run('COMPLETED', 'SUCCESS', 7), publishing]],
+  ['failing', [{ __typename: 'StatusContext', state: 'ERROR' }, publishing]],
+  ['running', [run('QUEUED', null, 8), publishing]],
+  ['none', [publishing]],
+  ['unknown', [run('COMPLETED', 'SOMETHING_NEW', 6), publishing]],
+] as const) {
+  test(`its own check does not hide that the publishing repository is ${state}, of ${nodes.length}`, () => {
+    const contexts = { pageInfo: { hasNextPage: false }, nodes };
+    own = {
+      data: { repository: { defaultBranchRef: { target: { statusCheckRollup: { contexts } } } } },
+    };
+    const done = collect(answers(), { GITHUB_REPOSITORY: 'umpty/hardfold' });
+    expect(done.status).toBe(0);
+    expect(written().repositories['hardfold']?.['checks']).toBe(state);
+    expect(written().repositories['redirproof']?.['checks']).toBe('passing');
+  });
+}
+
+test('its own state is unknown when GitHub does not tell it', () => {
+  collect(answers(), { GITHUB_REPOSITORY: 'umpty/hardfold' });
+  expect(written().repositories['hardfold']?.['checks']).toBe('unknown');
+});
+
+test('asks for public repositories, of an owner whose name is a number too', () => {
+  const done = collect(answers(), { GITHUB_REPOSITORY_OWNER: '1234' });
+  expect(done.stderr).toBe('');
+  expect(done.status).toBe(0);
+  expect(readFileSync('.github/collect.graphql', 'utf8')).toContain('privacy: PUBLIC');
+});
+
+test('only umpty checks by the rules of umpty and makes releases', () => {
+  const jobs = (name: string) =>
+    readFileSync(`.github/workflows/${name}.yml`, 'utf8').split(/^jobs:$/m)[1] ?? '';
+  const conditions = (name: string) => jobs(name).match(/^ {4}if: .*$/gm) ?? [];
+  const count = (name: string) => jobs(name).match(/^ {2}[a-z]+:$/gm)?.length;
+  for (const name of ['ci', 'tag']) {
+    expect(conditions(name)).toHaveLength(count(name) ?? 0);
+    for (const condition of conditions(name)) {
+      expect(condition).toContain("github.repository == 'umpty/orgroll'");
+    }
+  }
+  expect(conditions('fork')).toHaveLength(1);
+  expect(conditions('fork')[0]).toContain("github.repository != 'umpty/orgroll'");
 });

@@ -17,16 +17,17 @@ concurrency:
 
 jobs:
   repo:
+    if: ${{ github.repository == 'umpty/orgroll' }}
     uses: umpty/.github/.github/workflows/repo.yml@main
   check:
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.repository == 'umpty/orgroll' }}
     needs: repo
     uses: umpty/.github/.github/workflows/web.yml@main
     with:
       os: ${{ needs.repo.outputs.os }}
       packages: ${{ needs.repo.outputs.packages }}
   gate:
-    if: ${{ always() }}
+    if: ${{ always() && github.repository == 'umpty/orgroll' }}
     needs: [repo, check]
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -36,7 +37,7 @@ jobs:
           REPO: ${{ needs.repo.result }}
           CHECK: ${{ needs.check.result }}
   deploy:
-    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && !github.event.repository.private }}
+    if: ${{ github.repository == 'umpty/orgroll' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && !github.event.repository.private }}
     needs: gate
     permissions:
       contents: read

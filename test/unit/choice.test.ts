@@ -12,7 +12,7 @@ const { rows } = makeRoll(
       repository({ name: 'b9', pushedAt: 3, topics: ['backup'], open: 9, language: 'Go' }),
       repository({ name: 'A', pushedAt: 2, stars: 5, fork: true, open: 1, language: 'C' }),
     ],
-    pulls: { total: 3, each: { b10: 3 } },
+    pulls: { total: 3, each: new Map([['b10', 3]]) },
   }),
   undefined,
   new Set(),

@@ -1,0 +1,32 @@
+query Own($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      target {
+        ... on Commit {
+          statusCheckRollup {
+            contexts(first: 100) {
+              pageInfo {
+                hasNextPage
+              }
+              nodes {
+                __typename
+                ... on CheckRun {
+                  status
+                  conclusion
+                  checkSuite {
+                    workflowRun {
+                      databaseId
+                    }
+                  }
+                }
+                ... on StatusContext {
+                  state
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

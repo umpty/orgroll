@@ -136,6 +136,20 @@ for (const owner of ['umpty', 'acme']) {
   });
 }
 
+test('asks for a name where nothing tells one', async ({ page, origin }) => {
+  await page.route(`${domain}/**`, async (route) => {
+    const address = route.request().url().replace(domain, origin);
+    await route.fulfill({ response: await route.fetch({ url: address }) });
+  });
+  await page.goto(`${domain}/orgroll/`);
+  await expect(page.getByRole('alert')).toHaveText('Choose an organization');
+  await expect(page.locator('body')).not.toContainText('umpty');
+  await expectAccessible(page);
+  await page.getByLabel('Organization or user').fill('umpty');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('tbody tr')).toHaveCount(53);
+});
+
 test('a name that is none asks GitHub nothing', async ({ page }) => {
   await page.route(api, () => {
     throw new Error('it asked GitHub');

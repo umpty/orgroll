@@ -13,7 +13,7 @@ const spare = 10;
 type Pulls = {
   readonly total: number;
   /** Per repository, or nothing when there are more than were read. */
-  readonly each: Readonly<Record<string, number>> | undefined;
+  readonly each: ReadonlyMap<string, number> | undefined;
 };
 
 export type Numbers = {
@@ -126,12 +126,12 @@ async function readTotal(owner: string): Promise<number | undefined> {
   }
 }
 
-function countEach(items: readonly unknown[]): Record<string, number> {
-  const each: Record<string, number> = Object.create(null);
+function countEach(items: readonly unknown[]): ReadonlyMap<string, number> {
+  const each = new Map<string, number>();
   for (const item of items) {
     const name = text(fields(item)['repository_url'], 300).split('/').at(-1);
     if (isName(name)) {
-      each[name] = (each[name] ?? 0) + 1;
+      each.set(name, (each.get(name) ?? 0) + 1);
     }
   }
   return each;

@@ -1,0 +1,17 @@
+name: fork
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    if: ${{ github.repository != 'umpty/orgroll' }}
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    uses: ./.github/workflows/pages.yml

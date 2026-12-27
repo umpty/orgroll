@@ -40,7 +40,7 @@ test('sorts repositories into kinds', () => {
 test('tells issues from pull requests', () => {
   const repositories = [repository({ open: 5 }), repository({ name: 'two', open: 1 })];
   const roll = makeRoll(
-    numbers({ repositories, pulls: { total: 2, each: { one: 2 } } }),
+    numbers({ repositories, pulls: { total: 2, each: new Map([['one', 2]]) } }),
     undefined,
     none,
   );
@@ -52,7 +52,7 @@ test('tells issues from pull requests', () => {
 });
 
 test('never has a negative number when two answers disagree', () => {
-  const pulls = { total: 3, each: { one: 3 } };
+  const pulls = { total: 3, each: new Map([['one', 3]]) };
   const roll = makeRoll(numbers({ pulls }), undefined, none);
   expect(roll.rows[0]).toMatchObject({ pulls: 0, issues: 0 });
 });
@@ -95,4 +95,19 @@ test('says nothing about failing checks when none could be read', () => {
   const roll = makeRoll(numbers(), built({ one: { checks: 'unknown' } }), none);
   expect(roll.totals.failing).toBeUndefined();
   expect(makeRoll(numbers(), built({ one: { checks: 'none' } }), none).totals.failing).toBe(0);
+});
+
+test('a name that every object knows is only a name', () => {
+  const names = ['constructor', 'toString', 'valueOf', '__proto__'];
+  const repositories = names.map((name) => repository({ name, open: 2 }));
+  const pulls = { total: 1, each: new Map([['constructor', 1]]) };
+  const roll = makeRoll(numbers({ repositories, pulls }), built({}), none);
+  expect(roll.rows.map((row) => row.pulls)).toEqual([1, 0, 0, 0]);
+  expect(roll.totals).toMatchObject({ pulls: 1, issues: 7 });
+});
+
+test('leaves the commits of a fork out of the total', () => {
+  const repositories = [repository(), repository({ name: 'copy', fork: true })];
+  const file = built({ one: { commits: 2 }, copy: { commits: 90_000 } });
+  expect(makeRoll(numbers({ repositories }), file, none).totals.commits).toBe(2);
 });

@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   tag:
-    if: ${{ startsWith(github.event.head_commit.message, 'Release v') }}
+    if: ${{ github.repository == 'umpty/orgroll' && startsWith(github.event.head_commit.message, 'Release v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
