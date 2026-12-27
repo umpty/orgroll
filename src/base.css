@@ -93,6 +93,13 @@ button:disabled {
   background: var(--surface);
 }
 
+.tools > button:active,
+.retry:active,
+.asking > button:active,
+.nothing > button:active {
+  background: var(--line);
+}
+
 .tools > button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);

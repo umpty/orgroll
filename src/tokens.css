@@ -40,7 +40,7 @@
   --accent: light-dark(#dfe2e6, #3b4048);
   --text-on-accent: var(--text);
   --ink-on-light: #17181a;
-  --ink-on-dark: #ffffff;
+  --ink-on-dark: #f7f8f9;
   --focus: light-dark(#17181a, #eceef0);
   --danger: light-dark(#b3261e, #ff958c);
 

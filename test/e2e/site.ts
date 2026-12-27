@@ -11,6 +11,10 @@ const github =
 const mark =
   '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><path fill="#ffd60a" d="M0 0h80v80H0z"/></svg>';
 
+// What Chromium and WebKit, Firefox and WebKit say when an answer is an error or does not come.
+const refusal =
+  /^Failed to load resource|Cross-Origin Request Blocked|due to access control checks/;
+
 export const recordedAt = new Date('2026-12-27T18:52:00Z');
 
 function recorded(name: string): string {
@@ -84,8 +88,7 @@ export const test = base.extend<Options, { origin: string }>({
       }
     });
     page.on('console', (message) => {
-      const about = `${message.location().url} ${message.text()}`;
-      const expected = refused && about.includes('https://api.github.com/');
+      const expected = refused && refusal.test(message.text());
       if ((message.type() === 'error' || message.type() === 'warning') && !expected) {
         problems.push(message.text());
       }
