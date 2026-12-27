@@ -83,7 +83,7 @@ test('shows what the workflow wrote', async ({ page }) => {
   await page.goto('');
   await expect(page.locator('#total-failing')).toHaveText('1');
   await expect(page.locator('#extra-state')).toHaveText(
-    'Checks, versions and commits from 12 min ago',
+    'Checks, versions and commits read 12 min ago',
   );
   await expect(page.getByRole('row', { name: 'sshtidy' })).toContainText('Failing');
   await expectAccessible(page);

@@ -193,7 +193,7 @@ function showState(): void {
     lines.push(`Only the ${numbers.format(roll.rows.length)} repositories pushed last`);
   }
   if (roll?.built !== undefined) {
-    lines.push(`Checks, versions and commits from ${age(roll.built.at, Date.now())}`);
+    lines.push(`Checks, versions and commits read ${age(roll.built.at, Date.now())}`);
   }
   put(state, describe(news));
   put(extraState, lines.join('. '));
