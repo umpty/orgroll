@@ -10,8 +10,8 @@ const minute = 60_000;
 const day = 24 * 60 * minute;
 
 test.each([
-  [-5 * minute, 'now'],
-  [59_999, 'now'],
+  [-5 * minute, 'just now'],
+  [59_999, 'just now'],
   [minute, '1 min ago'],
   [60 * minute, '1 h ago'],
   [day, '1 d ago'],

@@ -20,6 +20,7 @@ export function repository(changes: Partial<Repository> = {}): Repository {
 export function numbers(changes: Partial<Numbers> = {}): Numbers {
   return {
     owner: 'umpty',
+    id: 1,
     repositories: [repository()],
     more: undefined,
     pulls: { total: 0, each: {} },
@@ -34,7 +35,7 @@ export function raw(name: string, changes: object = {}): object {
   return {
     name,
     private: false,
-    owner: { login: 'Umpty' },
+    owner: { login: 'Umpty', id: 1 },
     description: null,
     language: null,
     topics: [],

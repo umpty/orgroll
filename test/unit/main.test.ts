@@ -95,6 +95,9 @@ test('shows the owner, the totals and the rows, and leaves out what it does not 
     'https://github.com/Umpty/alpha',
   );
   await vi.waitFor(() => expect(document.documentElement.dataset['accent']).toBe('light'));
+  expect(document.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe(
+    'https://avatars.githubusercontent.com/u/1?s=80',
+  );
   await vi.waitFor(() => expect(document.querySelectorAll('.mark[data-shown]')).toHaveLength(1));
 });
 
@@ -103,11 +106,29 @@ test('adds what the workflow wrote, with its age', async () => {
   file = { version: 1, owner: 'umpty', at, repositories: { alpha: extra } };
   await open();
   await vi.waitFor(() => expect(text('#total-failing')).toBe('1'));
-  expect(text('#extra-state')).toBe('Checks, versions and commits from 12 min ago');
+  expect(text('#extra-state')).toBe('Checks, versions and commits read 12 min ago');
   expect(text('tbody .checks')).toBe('Failing');
   expect(text('tbody .version')).toBe('1.0.0');
   await click('[data-order="checks"]');
   expect(document.querySelector('th[aria-sort]')?.textContent).toBe('Checks');
+});
+
+test('reads the file of the workflow again when it is old', async () => {
+  const written = (minutes: number, commits: number) => ({
+    version: 1,
+    owner: 'umpty',
+    at: new Date(Date.now() - minutes * 60_000).toISOString(),
+    repositories: { alpha: { ...extra, commits } },
+  });
+  status = 502;
+  file = written(40, 3);
+  await open();
+  await vi.waitFor(() => expect(text('#problem-title')).toBe('GitHub gave no usable answer'));
+  file = written(1, 4);
+  status = 200;
+  await click('#problem .retry');
+  await vi.waitFor(() => expect(text('#total-commits')).toBe('4'));
+  expect(text('#extra-state')).toBe('Checks, versions and commits read 1 min ago');
 });
 
 test('filters, searches and sorts, and keeps it in the address', async () => {

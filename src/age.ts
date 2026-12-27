@@ -15,7 +15,7 @@ export function age(at: number, now: number): string {
     [Number.POSITIVE_INFINITY, year, 'y'],
   ] as const;
   if (passed < minute) {
-    return 'now';
+    return 'just now';
   }
   const [, size, unit] = steps.find(([limit]) => passed < limit) ?? steps[4];
   return `${Math.floor(passed / size)} ${unit} ago`;

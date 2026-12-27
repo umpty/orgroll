@@ -72,6 +72,7 @@ function parse(value: unknown): Kept | undefined {
     at: kept,
     numbers: {
       owner: text(found['owner'], 40),
+      id: count(found['id']),
       repositories,
       more: isFields(more) ? { total: count(more['total']) } : undefined,
       pulls: parsePulls(found['pulls']),

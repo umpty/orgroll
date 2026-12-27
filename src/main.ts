@@ -11,6 +11,8 @@ import { Table } from './table.ts';
 
 const fresh = 3 * 60_000;
 const second = 1000;
+// The workflow writes its file every half hour.
+const outdated = 30 * 60_000;
 
 const numbers = new Intl.NumberFormat('en');
 const title = find('#title', HTMLHeadingElement);
@@ -33,12 +35,13 @@ const filters = findAll('[data-show]', HTMLButtonElement);
 const heads = findAll('[data-order]', HTMLButtonElement);
 const retries = findAll('.retry', HTMLButtonElement);
 
-const built = readBuilt('./data.json');
 const foundation = new Set(meta('foundation').toLowerCase().split(/\s+/).filter(Boolean));
 
 let choice = readChoice(location.search);
 let news: News = { kept: undefined, problem: undefined, busy: true };
 let roll: Roll | undefined;
+let pictured = '';
+let built = readBuilt('./data.json');
 
 const table = new Table(new Marks(), () => showRows());
 
@@ -52,7 +55,12 @@ function showOwner(name: string): void {
   home.href = `https://github.com/${encodeURIComponent(name)}`;
 }
 
-function showPicture(owner: string): void {
+function showPicture(id: number): void {
+  const address = `https://avatars.githubusercontent.com/u/${id}?s=80`;
+  if (address === pictured) {
+    return;
+  }
+  pictured = address;
   const image = new Image(40, 40);
   image.alt = '';
   image.crossOrigin = 'anonymous';
@@ -66,10 +74,10 @@ function showPicture(owner: string): void {
       dataset['accent'] = isLight(accent) ? 'light' : 'dark';
     }
   });
-  image.src = `https://avatars.githubusercontent.com/${owner}?s=80`;
+  image.src = address;
   const icon = find('link[rel="icon"]', HTMLLinkElement);
   icon.removeAttribute('type');
-  icon.href = image.src;
+  icon.href = address;
 }
 
 function showTotals(
@@ -185,7 +193,7 @@ function showState(): void {
     lines.push(`Only the ${numbers.format(roll.rows.length)} repositories pushed last`);
   }
   if (roll?.built !== undefined) {
-    lines.push(`Checks, versions and commits from ${age(roll.built.at, Date.now())}`);
+    lines.push(`Checks, versions and commits read ${age(roll.built.at, Date.now())}`);
   }
   put(state, describe(news));
   put(extraState, lines.join('. '));
@@ -205,6 +213,10 @@ function showProblem(text: string, askAnother: boolean): void {
 
 async function show(latest: News): Promise<void> {
   news = latest;
+  const known = await built;
+  if (latest.busy && known !== undefined && Date.now() - known.at > outdated) {
+    built = readBuilt('./data.json').then((found) => found ?? known);
+  }
   const file = await built;
   if (news !== latest) {
     return;
@@ -221,6 +233,9 @@ async function show(latest: News): Promise<void> {
   if (kept !== undefined) {
     roll = makeRoll(kept.numbers, file, foundation);
     showOwner(roll.owner);
+    if (kept.numbers.id !== undefined) {
+      showPicture(kept.numbers.id);
+    }
     showTotals(roll.totals, kept.numbers.more);
     showRows();
   }
@@ -275,7 +290,6 @@ async function start(): Promise<void> {
     showState();
     return;
   }
-  showPicture(owner);
   const refresher = new Refresher(owner, (latest) => void show(latest));
   for (const button of retries) {
     button.addEventListener('click', () => refresher.again());
