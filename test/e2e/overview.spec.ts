@@ -144,6 +144,10 @@ test('asks for a name where nothing tells one', async ({ page, origin }) => {
   await page.goto(`${domain}/orgroll/`);
   await expect(page.getByRole('alert')).toHaveText('Choose an organization');
   await expect(page.locator('body')).not.toContainText('umpty');
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/',
+  );
   await expectAccessible(page);
   await page.getByLabel('Organization or user').fill('umpty');
   await page.keyboard.press('Enter');
