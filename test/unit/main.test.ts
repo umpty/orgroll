@@ -106,7 +106,7 @@ test('adds what the workflow wrote, with its age', async () => {
   file = { version: 1, owner: 'umpty', at, repositories: { alpha: extra } };
   await open();
   await vi.waitFor(() => expect(text('#total-failing')).toBe('1'));
-  expect(text('#extra-state')).toBe('Checks, versions and commits from 12 min ago');
+  expect(text('#extra-state')).toBe('Checks, versions and commits read 12 min ago');
   expect(text('tbody .checks')).toBe('Failing');
   expect(text('tbody .version')).toBe('1.0.0');
   await click('[data-order="checks"]');
@@ -128,7 +128,7 @@ test('reads the file of the workflow again when it is old', async () => {
   status = 200;
   await click('#problem .retry');
   await vi.waitFor(() => expect(text('#total-commits')).toBe('4'));
-  expect(text('#extra-state')).toBe('Checks, versions and commits from 1 min ago');
+  expect(text('#extra-state')).toBe('Checks, versions and commits read 1 min ago');
 });
 
 test('filters, searches and sorts, and keeps it in the address', async () => {
