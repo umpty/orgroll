@@ -18,6 +18,8 @@ type Pulls = {
 
 export type Numbers = {
   readonly owner: string;
+  /** The number of the owner, which its picture is found by. */
+  readonly id: number | undefined;
   readonly repositories: readonly Repository[];
   /** How many there are when not all of them were read. */
   readonly more: { readonly total: number | undefined } | undefined;
@@ -172,10 +174,11 @@ async function readRepositories(owner: string): Promise<Omit<Numbers, 'pulls'>> 
       return repository === undefined ? [] : [[repository.name, repository] as const];
     }),
   );
-  const login = fields(fields(found[0])['owner'])['login'];
+  const { login, id } = fields(fields(found[0])['owner']);
   const least = answers.reduce((one, other) => (other.remaining < one.remaining ? other : one));
   return {
     owner: typeof login === 'string' && login.toLowerCase() === owner.toLowerCase() ? login : owner,
+    id: count(id),
     repositories: [...each.values()],
     more: first.lastPage > pages ? { total: await readTotal(owner) } : undefined,
     pages,

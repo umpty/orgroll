@@ -17,7 +17,8 @@ export type News = {
 
 /** At most 30 requests an hour, half of what GitHub gives to somebody without an account. */
 export function interval(numbers: Numbers): number {
-  return Math.max(1, numbers.pages) * perPage;
+  // Asking how many there are takes one more.
+  return (Math.max(1, numbers.pages) + (numbers.more === undefined ? 0 : 1)) * perPage;
 }
 
 function explain(error: unknown): Problem {

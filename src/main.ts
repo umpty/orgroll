@@ -39,6 +39,7 @@ const foundation = new Set(meta('foundation').toLowerCase().split(/\s+/).filter(
 let choice = readChoice(location.search);
 let news: News = { kept: undefined, problem: undefined, busy: true };
 let roll: Roll | undefined;
+let pictured = '';
 
 const table = new Table(new Marks(), () => showRows());
 
@@ -52,7 +53,12 @@ function showOwner(name: string): void {
   home.href = `https://github.com/${encodeURIComponent(name)}`;
 }
 
-function showPicture(owner: string): void {
+function showPicture(id: number): void {
+  const address = `https://avatars.githubusercontent.com/u/${id}?s=80`;
+  if (address === pictured) {
+    return;
+  }
+  pictured = address;
   const image = new Image(40, 40);
   image.alt = '';
   image.crossOrigin = 'anonymous';
@@ -66,10 +72,10 @@ function showPicture(owner: string): void {
       dataset['accent'] = isLight(accent) ? 'light' : 'dark';
     }
   });
-  image.src = `https://avatars.githubusercontent.com/${owner}?s=80`;
+  image.src = address;
   const icon = find('link[rel="icon"]', HTMLLinkElement);
   icon.removeAttribute('type');
-  icon.href = image.src;
+  icon.href = address;
 }
 
 function showTotals(
@@ -221,6 +227,9 @@ async function show(latest: News): Promise<void> {
   if (kept !== undefined) {
     roll = makeRoll(kept.numbers, file, foundation);
     showOwner(roll.owner);
+    if (kept.numbers.id !== undefined) {
+      showPicture(kept.numbers.id);
+    }
     showTotals(roll.totals, kept.numbers.more);
     showRows();
   }
@@ -275,7 +284,6 @@ async function start(): Promise<void> {
     showState();
     return;
   }
-  showPicture(owner);
   const refresher = new Refresher(owner, (latest) => void show(latest));
   for (const button of retries) {
     button.addEventListener('click', () => refresher.again());
