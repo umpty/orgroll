@@ -4,8 +4,6 @@
 
 Shows every repository of a GitHub organization on one page, with live numbers.
 
-Not released yet.
-
 ## Install and update
 
 Open <https://umpty.org/orgroll/?org=umpty> and put another organization or user after `org=`. Nothing is installed, and a reload is the update.
