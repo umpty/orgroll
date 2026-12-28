@@ -47,6 +47,13 @@ test('finds a repository with the keyboard alone, and shares what it shows', asy
   await expect(page.locator('tbody tr')).toHaveCount(2);
 });
 
+test('the search has room on the narrowest screen', async ({ page }) => {
+  await page.goto('');
+  await expectFits(page);
+  const box = await page.getByRole('searchbox').boundingBox();
+  expect(box?.width).toBeGreaterThan(140);
+});
+
 test('hostile text stays text and sticks out nowhere', async ({ page }) => {
   await page.route(api, async (route) => {
     const long = repository('w'.repeat(100), {
