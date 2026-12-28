@@ -216,6 +216,15 @@ test('only umpty checks by the rules of umpty and makes releases', () => {
       expect(condition).toContain("github.repository == 'umpty/orgroll'");
     }
   }
+  const [first = '', ...others] = jobs('release')
+    .split(/^(?= {2}[a-z]+:$)/m)
+    .filter((job) => job.trim());
+  expect(first).toMatch(/^ {4}if: .*github\.repository == 'umpty\/orgroll'/m);
+  expect(others.length).toBeGreaterThan(0);
+  for (const job of others) {
+    expect(job).toMatch(/^ {4}needs: /m);
+    expect(job).not.toMatch(/^ {4}if: /m);
+  }
   expect(conditions('fork')).toHaveLength(1);
   expect(conditions('fork')[0]).toContain("github.repository != 'umpty/orgroll'");
 });

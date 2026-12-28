@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   repo:
+    if: ${{ github.repository == 'umpty/orgroll' }}
     uses: umpty/.github/.github/workflows/repo.yml@main
     with:
       release: true
